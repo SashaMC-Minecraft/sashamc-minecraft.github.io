@@ -1,0 +1,220 @@
+
+<title>MC T显生成器</title>
+
+</head>
+<body>
+<header>
+  <h1>
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+      <rect x="2" y="4" width="20" height="16" rx="2" fill="#4f9d69"/>
+      <text x="12" y="15" font-size="9" fill="#fff" text-anchor="middle" font-family="monospace" font-weight="bold">T显</text>
+    </svg>
+    MC T显生成器
+  </h1>
+  <span class="sub">Tellraw / Title · Java &amp; 基岩版</span>
+  <div class="spacer"></div>
+  <div class="row">
+    <span class="small">版本</span>
+    <div class="seg" id="verSeg">
+      <button data-ver="java" class="active">Java 版</button>
+      <button data-ver="bedrock">基岩版</button>
+    </div>
+    <button class="icon-btn" id="themeBtn" title="切换白/暗主题">
+      <svg id="themeIcon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M12 4a8 8 0 108 8 6 6 0 01-8-8z"/>
+      </svg>
+    </button>
+  </div>
+</header>
+
+<div class="wrap">
+<div class="grid">
+  
+  <div>
+    
+    <div class="card">
+      <h2>① 输出类型 / 目标</h2>
+      <div class="row">
+        <div class="field grow" style="margin:0">
+          <label>指令类型</label>
+          <select id="cmdType">
+            <option value="tellraw">tellraw（聊天栏）</option>
+            <option value="title">title（大标题）</option>
+            <option value="subtitle">title ... subtitle</option>
+            <option value="actionbar">title ... actionbar</option>
+            <option value="titleraw">titleraw（基岩版标题）</option>
+            <option value="bossbar">bossbar（名称）</option>
+          </select>
+        </div>
+        <div class="field grow" style="margin:0">
+          <label>目标选择器</label>
+          <select id="selPreset"></select>
+        </div>
+      </div>
+      <div id="selectorBuilder"></div>
+      <div class="hint">选择器可加尾随参数；点“编辑参数”可视化配置 @a/@e/@p/@r。基岩版部分参数不可用会自动省略。选择“自定义”可粘贴任意选择器，自动识别语法与参数。</div>
+    </div>
+
+    
+    <div class="modal-mask" id="customSelModal">
+      <div class="modal">
+        <h3>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M10 4h4v2h-4zM9 8h6v12H9zM4 10h4v2H4zM16 10h4v2h-4z"/></svg>
+          自定义选择器
+          <div class="ver-switch mini" id="customSelVerSwitch">
+            <button data-ver="java" class="active">Java</button>
+            <button data-ver="bedrock">基岩</button>
+          </div>
+          <button class="close-x" id="customSelClose">×</button>
+        </h3>
+        <div class="field" style="margin:0">
+          <label>粘贴选择器或名称（自动识别）
+            <span class="lite-sync on" id="customSelSync" title="点击：开启=跟随主版本切换；关闭=弹窗内独立锁定">⟳ 同步主版本</span>
+          </label>
+          <textarea id="customSelInput" spellcheck="false" placeholder="例如：&#10;@e[type=creeper,r=5,name=&quot;Bob&quot;,tag=boom]&#10;@a[gamemode=survival,level=10..]&#10;或直接写一个玩家名 Steve"></textarea>
+        </div>
+        <div class="tip">支持识别：@a @p @r @e @s 及任意尾随参数；引号内逗号（如 name="a,b"）不会被误拆；未知参数会标红；当前版本（<span id="customSelVer">Java</span>）不支持的参数会加删除线。纯文本无 @ 前缀时按“按名称指定实体”处理。弹窗内可单独切换版本，不影响主设置。</div>
+        <div class="parse-result" id="customSelResult" style="display:none">
+          <div class="pr-title">解析预览</div>
+          <div><span class="pr-base" id="csrBase">@e</span></div>
+          <div class="pr-params" id="csrParams"></div>
+          <div class="parse-err" id="csrErr"></div>
+        </div>
+        <div class="modal-actions">
+          <button class="btn sm" id="customSelCancel">取消</button>
+          <button class="btn sm primary" id="customSelApply">应用并编辑参数</button>
+        </div>
+      </div>
+    </div>
+
+    
+    <div class="card">
+      <h2>② 文本组件 <span class="badge" id="compCount">0</span></h2>
+      <div id="compList"></div>
+      <button class="btn sm primary" id="addComp">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M11 5h2v14h-2z"/><path d="M5 11h14v2H5z"/></svg>
+        添加文本段
+      </button>
+      <button class="btn sm" id="addNewline" style="margin-left:6px">换行段</button>
+    </div>
+
+    
+    <div class="card">
+      <h2>③ 颜色与格式 <span class="small">（作用于当前编辑段）</span></h2>
+      <div class="field">
+        <label>§ 颜色代码（点击应用 / 也可在文本中直接输入 §）</label>
+        <div class="colors" id="colorPanel"></div>
+      </div>
+      <div class="field">
+        <label>格式</label>
+        <div class="fmt-btns" id="fmtPanel">
+          <div class="fmt-btn" data-fmt="bold" title="加粗"><b>B</b></div>
+          <div class="fmt-btn" data-fmt="italic" title="斜体"><i>I</i></div>
+          <div class="fmt-btn" data-fmt="underlined" title="下划线"><u>U</u></div>
+          <div class="fmt-btn" data-fmt="strikethrough" title="删除线"><s>S</s></div>
+          <div class="fmt-btn" data-fmt="obfuscated" title="混淆">§k</div>
+        </div>
+      </div>
+      <div class="hint">提示：在文本框里也能直接写 <b>§a绿色 §l加粗 §r</b> 之类代码，预览与导出会自动转换成对应语法。</div>
+    </div>
+
+    
+    <div class="card">
+      <h2>④ 特殊颜色 <span class="small">（渐变 / 乱码 / 随机色）</span></h2>
+      <div class="field">
+        <label>颜色模式</label>
+        <select id="spMode">
+          <option value="none">普通（用上方颜色）</option>
+          <option value="gradient">渐变（逐字取色）</option>
+          <option value="rainbow">彩虹（内置七色）</option>
+          <option value="random">随机色（每字随机）</option>
+          <option value="obfhold">乱码按住（揭示文字）</option>
+        </select>
+      </div>
+      <div class="field" id="spGradWrap" style="display:none">
+        <label>渐变预设</label>
+        <select id="spGrad"></select>
+        <div class="grad-bar" id="spGradBar"></div>
+      </div>
+      <div class="field" id="spHoldWrap" style="display:none">
+        <label>保留可见字数（<span id="spHoldVal">0</span>）· 其余字符为 §k 乱码跳动</label>
+        <input type="range" id="spHold" min="0" max="40" value="0">
+      </div>
+      <div class="field">
+        <label style="display:flex;align-items:center;gap:8px">
+          <input type="checkbox" id="spObf" style="width:auto"> 叠加 §k 混淆（乱码）
+        </label>
+      </div>
+      <div class="hint">渐变/彩虹/随机色会<b>逐字插入 § 代码</b>（原版无内置渐变，这是标准实现方式）；乱码按住用 <b>§k</b> 跳动 + 逐字揭示，预览可见跳动效果。</div>
+    </div>
+  </div>
+
+  
+  <div>
+    <div class="card">
+      <h2>④ 预览
+        <button class="btn sm" id="refreshBtn2" title="刷新预览与指令" style="float:right;margin-top:-2px">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" class="refreshIcon2"><path d="M17.65 6.35A8 8 0 1 0 19 12h-2a6 6 0 1 1-1.76-4.24L13 10h6V4z"/></svg>
+        </button>
+      </h2>
+      <div class="tabs" id="pvTabs" style="margin-bottom:8px">
+        <div class="tab active" data-pv="final">最终输出字符</div>
+        <div class="tab" data-pv="visual">彩色效果</div>
+      </div>
+      
+      <div class="preview-box pv-final" id="previewFinal">（空）</div>
+      
+      <div class="preview-box" id="preview" style="display:none">（空）</div>
+      <div class="hint" id="previewHint"></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">
+        <button class="btn small" id="pvCopy">复制最终字符</button>
+        <button class="btn small" id="pvCopyEsc">复制转义文本</button>
+        <button class="btn small" id="pvToggleCodes">显示 § 代码</button>
+      </div>
+      <div class="hint" id="pvStat"></div>
+      
+      <span id="pvMeasure" style="position:absolute;visibility:hidden;white-space:pre;font-family:'MS Sans Serif','Unifont',monospace;font-size:14px"></span>
+    </div>
+
+    <div class="card">
+      <h2>⑤ 生成指令</h2>
+      <div class="tabs" id="outTabs">
+        <div class="tab active" data-out="command">完整指令</div>
+        <div class="tab" data-out="json">纯 JSON</div>
+        <div class="tab" data-out="rawtext">rawtext</div>
+      </div>
+      <div class="output" id="output"></div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn primary sm" id="copyBtn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5h8v2H8zM6 3h9l3 3v11H6z"/></svg>
+          复制
+        </button>
+        <button class="btn sm" id="copyAllBtn">复制全部变体</button>
+        <button class="btn sm" id="refreshBtn" title="刷新所有输出内容（预览、指令、选择器）">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" id="refreshIcon"><path d="M17.65 6.35A8 8 0 1 0 19 12h-2a6 6 0 1 1-1.76-4.24L13 10h6V4z"/></svg>
+          刷新
+        </button>
+        <span class="small" id="lenInfo"></span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>⑥ 快捷片段</h2>
+      <div class="row">
+        <button class="btn sm" data-snip="welcome">欢迎语</button>
+        <button class="btn sm" data-snip="warn">警告</button>
+        <button class="btn sm" data-snip="clickcmd">可点击命令</button>
+        <button class="btn sm" data-snip="hoveritem">悬停物品</button>
+        <button class="btn sm" data-snip="rainbow">彩虹字</button>
+        <button class="btn sm danger" id="clearAll">清空</button>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+</div>
+
+<div class="credit" id="siteCredit">Create by <a href="https://yb.tencent.com" target="_blank" rel="noopener">SashaMC@SashaMC-Minecraft and 腾讯元宝</a></div>
+
+<div class="toast" id="toast">已复制</div>
+
